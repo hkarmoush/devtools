@@ -17,6 +17,9 @@ To learn more about DevTools, check out the
 
 * Consolidated loopback host checking and improved web safety across shared utilities.
   [#10112](https://github.com/flutter/devtools/pull/10112)
+* Added a keyboard shortcuts button to the footer for screens that have
+  keyboard shortcuts, such as the Debugger. It opens a dialog that lists them.
+  [#TODO](https://github.com/flutter/devtools/pull/TODO)
 
 ## Inspector updates
 

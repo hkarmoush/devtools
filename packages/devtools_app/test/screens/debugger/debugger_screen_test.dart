@@ -104,6 +104,26 @@ void main() {
     expect(find.text('Debugger'), findsOneWidget);
   });
 
+  testWidgets('describes every keyboard shortcut', (WidgetTester tester) async {
+    late ShortcutsConfiguration shortcuts;
+    await tester.pumpWidget(
+      wrapWithControllers(
+        Builder(
+          builder: (context) {
+            shortcuts = screen.buildKeyboardShortcuts(context);
+            return const SizedBox();
+          },
+        ),
+        debugger: debuggerController,
+      ),
+    );
+    expect(
+      shortcuts.descriptions.keys,
+      unorderedEquals(shortcuts.shortcuts.keys),
+    );
+    expect(shortcuts.descriptions.values, everyElement(isNotEmpty));
+  });
+
   testWidgetsWithWindowSize('has Console / stdio area', windowSize, (
     WidgetTester tester,
   ) async {

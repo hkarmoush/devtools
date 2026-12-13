@@ -167,6 +167,7 @@ const pageReady = 'pageReady';
 /// Documentation actions shared across screens.
 const documentationLink = 'documentationLink';
 const videoTutorialLink = 'videoTutorialLink';
+const keyboardShortcutsDialog = 'keyboardShortcutsDialog';
 String topicDocumentationButton(String topic) => '${topic}DocumentationButton';
 String topicDocumentationLink(String topic) => '${topic}DocumentationLink';
 

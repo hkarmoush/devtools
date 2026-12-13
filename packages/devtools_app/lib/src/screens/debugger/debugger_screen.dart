@@ -61,7 +61,17 @@ class DebuggerScreen extends Screen {
       EscapeIntent: EscapeAction(),
       OpenFileIntent: OpenFileAction(),
     };
-    return ShortcutsConfiguration(shortcuts: shortcuts, actions: actions);
+    final descriptions = <LogicalKeySet, String>{
+      openFileKeySet: 'Open a file',
+      goToLineNumberKeySet: 'Go to line number',
+      searchInFileKeySet: 'Search in the current file',
+      escapeKeySet: 'Close file search or the file opener',
+    };
+    return ShortcutsConfiguration(
+      shortcuts: shortcuts,
+      actions: actions,
+      descriptions: descriptions,
+    );
   }
 
   @override

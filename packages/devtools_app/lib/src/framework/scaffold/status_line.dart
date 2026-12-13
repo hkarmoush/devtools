@@ -17,6 +17,7 @@ import '../../shared/primitives/utils.dart';
 import '../../shared/ui/common_widgets.dart';
 import '../../shared/ui/utils.dart';
 import '../../shared/utils/utils.dart';
+import 'keyboard_shortcuts_dialog.dart';
 import 'scaffold.dart';
 
 /// The status line widget displayed at the bottom of DevTools.
@@ -100,10 +101,20 @@ class StatusLine extends StatelessWidget {
     final showVideoTutorial =
         screenMetaData?.tutorialVideoTimestamp != null ||
         screenMetaData?.tutorialVideoUrl != null;
-    // Secondary items (the tutorial link and, when embedded, the DevTools
-    // actions) are shown inline only on wide screens. Below [MediaSize.s] they
-    // move into one overflow menu, so they stay reachable and the device name
-    // and page status are not squeezed.
+    final shortcutDescriptions = currentScreen
+        .buildKeyboardShortcuts(context)
+        .descriptions;
+    final shortcutsAction = shortcutDescriptions.isEmpty
+        ? null
+        : OpenKeyboardShortcutsAction(
+            color: foregroundColor,
+            screen: currentScreen,
+            descriptions: shortcutDescriptions,
+          );
+    // Secondary items (the tutorial link, the keyboard shortcuts action and,
+    // when embedded, the DevTools actions) are shown inline only on wide
+    // screens. Below [MediaSize.s] they move into one overflow menu, so they
+    // stay reachable and the device name and page status are not squeezed.
     final showSecondaryItemsInline = screenWidth > MediaSize.s;
     final showTutorialInline = showVideoTutorial && showSecondaryItemsInline;
     final embeddedActions = isEmbedded
@@ -117,7 +128,7 @@ class StatusLine extends StatelessWidget {
         : null;
     final overflowActions = showSecondaryItemsInline
         ? const <ScaffoldAction>[]
-        : embeddedActions;
+        : [?shortcutsAction, ...embeddedActions];
     return [
       Row(
         mainAxisSize: MainAxisSize.min,
@@ -133,6 +144,10 @@ class StatusLine extends StatelessWidget {
               screenMetaData: screenMetaData!,
               highlightForConnection: highlightForConnection,
             ),
+          ],
+          if (showSecondaryItemsInline && shortcutsAction != null) ...[
+            BulletSpacer(color: foregroundColor),
+            shortcutsAction,
           ],
         ],
       ),
@@ -327,8 +342,9 @@ class VideoTutorialLink extends StatelessWidget {
 }
 
 /// The footer items that do not fit at the current width: the video tutorial
-/// link and, for embedded DevTools, the DevTools actions (Settings, Feedback,
-/// About, and extension settings), in one menu.
+/// link, the keyboard shortcuts action, and, for embedded DevTools, the
+/// DevTools actions (Settings, Feedback, About, and extension settings), in one
+/// menu.
 ///
 /// Each item runs the same behavior as its inline counterpart.
 class _StatusLineOverflowMenu extends StatelessWidget {

@@ -593,8 +593,11 @@ abstract class Screen {
 }
 
 class ShortcutsConfiguration {
-  const ShortcutsConfiguration({required this.shortcuts, required this.actions})
-    : assert(shortcuts.length == actions.length);
+  const ShortcutsConfiguration({
+    required this.shortcuts,
+    required this.actions,
+    this.descriptions = const {},
+  }) : assert(shortcuts.length == actions.length);
 
   factory ShortcutsConfiguration.empty() {
     return ShortcutsConfiguration(shortcuts: {}, actions: {});
@@ -602,6 +605,13 @@ class ShortcutsConfiguration {
 
   final Map<ShortcutActivator, Intent> shortcuts;
   final Map<Type, Action<Intent>> actions;
+
+  /// User-facing descriptions of the [shortcuts], keyed by their key sets.
+  ///
+  /// These are listed in the keyboard shortcuts dialog that the DevTools
+  /// footer offers for the current screen. Shortcuts without a description
+  /// are not listed.
+  final Map<LogicalKeySet, String> descriptions;
 
   bool get isEmpty => shortcuts.isEmpty && actions.isEmpty;
 }

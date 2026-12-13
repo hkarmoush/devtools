@@ -7,6 +7,7 @@ library;
 
 import 'package:devtools_app/devtools_app.dart';
 import 'package:devtools_app/src/framework/scaffold/about_dialog.dart';
+import 'package:devtools_app/src/framework/scaffold/keyboard_shortcuts_dialog.dart';
 import 'package:devtools_app/src/framework/scaffold/settings_dialog.dart';
 import 'package:devtools_app_shared/shared.dart';
 import 'package:devtools_app_shared/ui.dart';
@@ -56,6 +57,15 @@ Finder _connectionStatus({required bool connected}) {
 }
 
 Finder _trigger() => _inStatusLine(find.byTooltip('More actions'));
+
+Finder _shortcutsButton() =>
+    _inStatusLine(find.byTooltip('Keyboard shortcuts'));
+
+final _testShortcuts = <LogicalKeySet, String>{
+  LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyP):
+      'Open a file',
+  LogicalKeySet(LogicalKeyboardKey.escape): 'Close the file opener',
+};
 
 /// Gives keyboard focus to the overflow menu trigger by requesting focus on the
 /// focus node that the trigger's button owns. It does not press Tab, so Tab
@@ -503,6 +513,101 @@ void main() {
       },
     );
   });
+
+  group('keyboard shortcuts', () {
+    for (final width in [1400.0, _compactInteractionWidth]) {
+      testWidgetsWithWindowSize(
+        'are not offered for a screen without shortcuts at $width',
+        Size(width, responsiveLayoutHeight),
+        (WidgetTester tester) async {
+          await pumpStatusLine(
+            tester,
+            screen: const _FakeStatusScreen(),
+            embedded: true,
+            connected: true,
+          );
+          expect(_shortcutsButton(), findsNothing);
+          if (_trigger().evaluate().isNotEmpty) {
+            await _openMenuWithKeyboard(tester);
+            expect(
+              find.widgetWithText(
+                PopupMenuItem<VoidCallback>,
+                'Keyboard shortcuts',
+              ),
+              findsNothing,
+            );
+          }
+        },
+      );
+    }
+
+    for (final width in responsiveLayoutWidths) {
+      testWidgetsWithWindowSize(
+        'footer with a shortcuts action has no overlap or clipping at $width',
+        Size(width, responsiveLayoutHeight),
+        (WidgetTester tester) async {
+          final errors = await pumpStatusLine(
+            tester,
+            screen: _FakeStatusScreen(shortcutDescriptions: _testShortcuts),
+            embedded: false,
+            connected: true,
+          );
+          expect(errors, isEmpty, reason: errors.join('\n'));
+          _expectFooterGeometry(tester, width: width, connected: true);
+          final inline = width >= _inlineSecondaryItemsMinWidth;
+          expect(_shortcutsButton(), inline ? findsOneWidget : findsNothing);
+        },
+      );
+    }
+
+    testWidgetsWithWindowSize(
+      'inline button opens a dialog listing the screen shortcuts',
+      const Size(1400, responsiveLayoutHeight),
+      (WidgetTester tester) async {
+        await pumpStatusLine(
+          tester,
+          screen: _FakeStatusScreen(shortcutDescriptions: _testShortcuts),
+          embedded: false,
+          connected: true,
+        );
+        await tester.tap(_shortcutsButton());
+        await tester.pump(const Duration(milliseconds: 500));
+        final dialog = find.byType(KeyboardShortcutsDialog);
+        expect(dialog, findsOneWidget);
+        for (final text in [
+          'Control-P',
+          'Open a file',
+          'ESCAPE',
+          'Close the file opener',
+        ]) {
+          expect(
+            find.descendant(of: dialog, matching: find.text(text)),
+            findsOneWidget,
+          );
+        }
+        await _expectDialogOpens(tester, dialog);
+      },
+    );
+
+    testWidgetsWithWindowSize(
+      'menu item opens the shortcuts dialog on a narrow screen',
+      const Size(_compactInteractionWidth, responsiveLayoutHeight),
+      (WidgetTester tester) async {
+        await pumpStatusLine(
+          tester,
+          screen: _FakeStatusScreen(shortcutDescriptions: _testShortcuts),
+          embedded: false,
+          connected: true,
+        );
+        await _openMenuWithKeyboard(tester);
+        final errors = await collectFlutterErrors(
+          () => _activateMenuItem(tester, 'Keyboard shortcuts'),
+        );
+        expect(errors, isEmpty, reason: errors.join('\n'));
+        await _expectDialogOpens(tester, find.byType(KeyboardShortcutsDialog));
+      },
+    );
+  });
 }
 
 /// Asserts the geometry of the footer for the given configuration.
@@ -530,6 +635,10 @@ void _expectFooterGeometry(
   }
   if (tutorial.evaluate().isNotEmpty) {
     elements['tutorial'] = tester.getRect(tutorial);
+  }
+  final shortcuts = _shortcutsButton();
+  if (shortcuts.evaluate().isNotEmpty) {
+    elements['shortcuts'] = tester.getRect(shortcuts);
   }
   expectNoIntersections(elements);
   expectWithinBounds(elements, statusLine);
@@ -562,12 +671,25 @@ void _expectFooterGeometry(
 /// whose `buildStatus` looks up a controller and would start one).
 /// [statusText] is the page status content; `null` means no page status.
 class _FakeStatusScreen extends Screen {
-  const _FakeStatusScreen({this.statusText = '1 of 10 requests'})
-    : super(_screenId);
+  const _FakeStatusScreen({
+    this.statusText = '1 of 10 requests',
+    this.shortcutDescriptions = const {},
+  }) : super(_screenId);
 
   static const _screenId = 'network';
 
   final String? statusText;
+
+  /// The descriptions this screen gives for its keyboard shortcuts.
+  final Map<LogicalKeySet, String> shortcutDescriptions;
+
+  @override
+  ShortcutsConfiguration buildKeyboardShortcuts(BuildContext context) =>
+      ShortcutsConfiguration(
+        shortcuts: {},
+        actions: {},
+        descriptions: shortcutDescriptions,
+      );
 
   @override
   String? get docPageId => 'network';
